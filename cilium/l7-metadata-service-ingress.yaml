@@ -1,0 +1,35 @@
+# Scenario 8b: L7-aware ingress restriction on metadata-service using Cilium.
+# Only vulnerable-web may call GET /fetch; nothing may reach /internal/*
+# from outside the pod's own network namespace.
+#
+# IMPORTANT TEACHING POINT: this does NOT fully close the SSRF. The exploit
+# calls http://localhost:5001/internal/... from *inside* the same pod -
+# loopback traffic never traverses the pod network, so Cilium (or any
+# NetworkPolicy) cannot see or block it. Try it after applying this policy:
+# the SSRF still works. This is intentional - it demonstrates that network
+# policy reduces blast radius (nobody else can reach /internal/* directly)
+# but does NOT substitute for the real fix, which is allow-listing
+# destination URLs in application code (see docker/metadata-service/SOLUTIONS.md).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: metadata-service-l7-ingress
+  namespace: kubernetes-goat
+spec:
+  endpointSelector:
+    matchLabels:
+      app: metadata-service
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app: vulnerable-web
+      toPorts:
+        - ports:
+            - port: "5001"
+              protocol: TCP
+          rules:
+            http:
+              - method: "GET"
+                path: "/fetch"
+              - method: "GET"
+                path: "/metrics"

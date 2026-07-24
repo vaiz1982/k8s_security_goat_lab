@@ -1,0 +1,30 @@
+# Scenario 7 remediation (apply AFTER you've explored the flat network).
+# Restricts vulnerable-web to only receive ingress from within the
+# namespace and only egress to metadata-service + DNS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: restrict-vulnerable-web
+  namespace: kubernetes-goat
+spec:
+  podSelector:
+    matchLabels:
+      app: vulnerable-web
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubernetes-goat
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: metadata-service
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

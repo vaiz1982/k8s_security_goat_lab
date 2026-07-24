@@ -1,0 +1,17 @@
+# Helm values for prometheus-community/kube-prometheus-stack
+# Minimal overrides - scoped for a training lab, not HA/production sizing
+prometheus:
+  prometheusSpec:
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    retention: 3d
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+
+alertmanager:
+  enabled: true
+
+grafana:
+  enabled: false   # deployed separately via grafana-values.yaml for clarity

@@ -1,0 +1,22 @@
+# Scenario 5: overly permissive RBAC. This binds the *default* service
+# account in the namespace to cluster-admin - meaning any pod running as
+# the default SA (i.e. most pods that don't specify one) can act as a
+# full cluster administrator via its mounted token.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: default
+  namespace: kubernetes-goat
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: goat-default-sa-cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: kubernetes-goat
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io

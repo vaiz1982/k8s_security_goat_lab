@@ -1,0 +1,53 @@
+# Helm values for falcosecurity/falco
+driver:
+  kind: modern_ebpf
+
+falcosidekick:
+  enabled: true
+  webui:
+    enabled: true   # gives you a small web UI listing live alerts
+
+customRules:
+  goat-rules.yaml: |-
+    - rule: Shell spawned in Goat namespace
+      desc: Detect an interactive shell spawned inside kubernetes-goat pods
+      condition: >
+        spawned_process and container and
+        k8s.ns.name = "kubernetes-goat" and
+        proc.name in (bash, sh, zsh)
+      output: >
+        Shell spawned in goat lab (user=%user.name pod=%k8s.pod.name
+        container=%container.name cmd=%proc.cmdline)
+      priority: WARNING
+      tags: [goat, shell]
+
+    - rule: Exec into privileged Goat pod
+      desc: Detect exec/attach into the privileged vulnerable-web pod
+      condition: >
+        spawned_process and container and
+        k8s.pod.name startswith "vulnerable-web" and
+        proc.pname = "runc"
+      output: >
+        Exec into privileged goat pod (pod=%k8s.pod.name proc=%proc.name
+        cmdline=%proc.cmdline)
+      priority: CRITICAL
+      tags: [goat, privilege-escalation]
+
+    - rule: hostPath write from Goat pod
+      desc: Detect writes to the mounted host filesystem from vulnerable-web
+      condition: >
+        open_write and container and
+        k8s.pod.name startswith "vulnerable-web" and
+        fd.name startswith "/host"
+      output: >
+        Write to host filesystem via hostPath mount (pod=%k8s.pod.name
+        file=%fd.name)
+      priority: CRITICAL
+      tags: [goat, container-escape]
+
+    # Falco's own falcosidekick-ui component runs `mount` internally at
+    # startup to read hardware info - trips the default rule as a false
+    # positive. Suppress it.
+    - rule: Drop and execute new binary in container
+      append: true
+      condition: and not (container.image.repository="docker.io/falcosecurity/falcosidekick-ui")

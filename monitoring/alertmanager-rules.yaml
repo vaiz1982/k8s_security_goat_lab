@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: goat-attack-detection
+  namespace: kubernetes-goat
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: goat-attack-detection
+      rules:
+        - alert: SuspiciousLoginAttemptRate
+          expr: rate(goat_requests_total{route="login"}[1m]) > 2
+          for: 30s
+          labels:
+            severity: warning
+          annotations:
+            summary: "High rate of /login attempts on vulnerable-web"
+            description: "Possible SQLi brute force or automated exploitation in progress."
+        - alert: SSRFMetadataHit
+          expr: increase(goat_metadata_requests_total{route="metadata_hit"}[5m]) > 0
+          for: 0m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Internal metadata endpoint was reached"
+            description: "metadata-service's internal endpoint was hit - almost certainly via the /fetch SSRF."

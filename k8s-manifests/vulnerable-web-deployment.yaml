@@ -1,0 +1,53 @@
+# Scenario 6: privileged pod + hostPath mount -> node compromise / escape
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vulnerable-web
+  namespace: kubernetes-goat
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vulnerable-web
+  template:
+    metadata:
+      labels:
+        app: vulnerable-web
+    spec:
+      containers:
+        - name: vulnerable-web
+          image: ${DOCKERHUB_USERNAME}/k8s-goat-vulnerable-web:${IMAGE_TAG}
+          ports:
+            - containerPort: 5000
+          env:
+            - name: DB_PASSWORD
+              value: "P@ssw0rd123!"   # plaintext env, not a Secret - intentional
+          securityContext:
+            privileged: true          # intentional: full node access
+            runAsUser: 0
+          volumeMounts:
+            - name: host-root
+              mountPath: /host
+          # no resource limits set - intentional (DoS surface)
+      volumes:
+        - name: host-root
+          hostPath:
+            path: /
+            type: Directory
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vulnerable-web
+  namespace: kubernetes-goat
+  labels:
+    app: vulnerable-web
+spec:
+  type: NodePort
+  selector:
+    app: vulnerable-web
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+      nodePort: 30500

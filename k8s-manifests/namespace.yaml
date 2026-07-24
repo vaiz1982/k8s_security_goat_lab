@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kubernetes-goat
+  labels:
+    purpose: security-training
+    warning: intentionally-vulnerable

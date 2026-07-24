@@ -1,0 +1,38 @@
+# Scenario 8a: L7-aware egress lockdown on vulnerable-web using Cilium.
+# Even though vulnerable-web is privileged/hostPath-mounted (a deliberately
+# broken pod), we can still starve it of *network* blast radius: only allow
+# it to call metadata-service's /fetch endpoint and DNS. This blocks it
+# being used as a pivot/scanner against the rest of the cluster or internet,
+# independent of the app-layer bugs.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vulnerable-web-l7-egress
+  namespace: kubernetes-goat
+spec:
+  endpointSelector:
+    matchLabels:
+      app: vulnerable-web
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app: metadata-service
+      toPorts:
+        - ports:
+            - port: "5001"
+              protocol: TCP
+          rules:
+            http:
+              - method: "GET"
+                path: "/fetch"
+    - toEndpoints:
+        - matchLabels:
+            k8s-app: kube-dns
+          namespaceLabels:
+            kubernetes.io/metadata.name: kube-system
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
