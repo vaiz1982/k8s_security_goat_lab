@@ -1,3 +1,37 @@
+Good time to do a full status check. Here's where things actually stand:
+
+**Fully done, working, verified:**
+- Scenarios 1–7 (SQLi, secrets, debug leak, SSRF, RBAC, hostPath escape, network policy) — all exploited hands-on with flags captured
+- Prometheus + Grafana + Falco all deployed and running
+- Falco tuned (false-positive noise suppressed)
+- Repo pushed to GitHub (`vaiz1982/k8s_security_goat_lab`) — minus the workflow file
+
+**Deferred, on purpose (fine to leave for now):**
+- CI workflow (`build-push.yml`) — dropped from this push due to PAT scope, and we agreed it's not pulling its weight yet since you're building/deploying locally on the EC2 box anyway
+
+**Not started yet:**
+- **Scenario 8** — Cilium L7 NetworkPolicy + Hubble UI visual traffic graph (needs a separate `kind` cluster with Cilium as CNI — your current cluster uses default kindnet)
+- **Kubeshark** — the packet-level traffic viewer, never actually installed
+- **kube-bench** — CIS benchmark job, written but never run (`./scripts/run-kube-bench.sh`)
+
+**Small loose ends:**
+- `notes.md` you've been keeping locally never got formalized into a committed `CHEATSHEET.md`
+- No saved Grafana dashboard yet for `goat_requests_total`/`goat_metadata_requests_total` (you built panels manually in-browser — those live in Grafana's own storage, not in git, so they won't survive a `helm uninstall`/reinstall of Grafana)
+- Falco's deprecated `append: true` syntax still in place (works fine, just a future-proofing nit)
+
+**Also — don't forget:**
+- `./aws/stop.sh` when you're done for the day, so you're not paying `t3.xlarge` rates while idle
+
+For "next time," I'd suggest picking up in this order: run `kube-bench` (quick, no new infra needed) → save the Grafana dashboard properly (export JSON, commit it) → then tackle Cilium/Hubble/Kubeshark as a dedicated session since that's the biggest remaining chunk of work.
+
+Want me to add all of this as an actual `PROGRESS.md` file in the repo right now, so it's tracked instead of living only in this conversation?
+
+
+
+
+##########################################################################
+
+
 Here's your saved reference — Grafana + Prometheus access, start to finish:
 
 **On the EC2 box** (run these, leave them running in background):
